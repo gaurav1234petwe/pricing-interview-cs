@@ -25,6 +25,63 @@ app.get('/dashboard', (req, res) => {
 const RETELL_API_KEY = process.env.RETELL_API_KEY;
 const AGENT_ID = process.env.RETELL_AGENT_ID;
 
+// ── INTERVIEW CONFIG (injected as dynamic variables on every call) ──
+const JOB_ROLE = 'Customer Support Manager';
+
+const JOB_ROLE_SKILLS =
+  'Customer Service (Support) |*| Communication |*| Problem Solving |*| Empathy |*| CRM / Ticketing Tools';
+
+const AI_INTERVIEW_SKILLS = [
+  {
+    AIInterviewSkillId: 801,
+    SkillName: 'Customer Service',
+    RequiredProficiency: 2,
+    Questions: [
+      { Question: "A customer reaches out frustrated because their issue hasn't been resolved after two previous contacts. Walk me through how you would handle this conversation from start to finish.", AIInterviewQuestionId: 7, status: 0, HasChanged: false, order: 1 },
+      { Question: "How do you decide when to resolve a customer's issue yourself versus escalating it to a senior team member or another department?", AIInterviewQuestionId: 8, status: 0, HasChanged: false, order: 2 },
+    ],
+    status: 0, order: 1, HasChanged: false,
+  },
+  {
+    AIInterviewSkillId: 802,
+    SkillName: 'Communication',
+    RequiredProficiency: 2,
+    Questions: [
+      { Question: 'How would you explain a technical fix to a customer who is not tech-savvy without making them feel talked down to?', AIInterviewQuestionId: 9, status: 0, HasChanged: false, order: 1 },
+      { Question: 'What is the difference in how you would communicate with a customer over live chat versus a phone call?', AIInterviewQuestionId: 10, status: 0, HasChanged: false, order: 2 },
+    ],
+    status: 0, order: 2, HasChanged: false,
+  },
+  {
+    AIInterviewSkillId: 803,
+    SkillName: 'Problem Solving',
+    RequiredProficiency: 2,
+    Questions: [
+      { Question: 'A customer describes a problem but you are not sure what is actually causing it. What steps would you take to identify the root cause before offering a solution?', AIInterviewQuestionId: 11, status: 0, HasChanged: false, order: 1 },
+      { Question: "If you don't know the answer to a customer's question and can't reach anyone to help, what would you do?", AIInterviewQuestionId: 12, status: 0, HasChanged: false, order: 2 },
+    ],
+    status: 0, order: 3, HasChanged: false,
+  },
+  {
+    AIInterviewSkillId: 804,
+    SkillName: 'Empathy',
+    RequiredProficiency: 2,
+    Questions: [
+      { Question: 'Tell me about a time you had to deal with someone who was upset or angry. How did you respond, and what was the outcome?', AIInterviewQuestionId: 13, status: 0, HasChanged: false, order: 1 },
+    ],
+    status: 0, order: 4, HasChanged: false,
+  },
+  {
+    AIInterviewSkillId: 805,
+    SkillName: 'CRM / Ticketing Tools',
+    RequiredProficiency: 2,
+    Questions: [
+      { Question: "Have you used any tools to track tasks, requests, or customer information before? How would you make sure a customer's issue is logged accurately so the next person can pick it up easily?", AIInterviewQuestionId: 14, status: 0, HasChanged: false, order: 1 },
+    ],
+    status: 0, order: 5, HasChanged: false,
+  },
+];
+
 app.post('/start-call', async (req, res) => {
   const { employee_name } = req.body;
 
@@ -43,6 +100,9 @@ app.post('/start-call', async (req, res) => {
         agent_id: AGENT_ID,
         retell_llm_dynamic_variables: {
           employee_name: employee_name.trim(),
+          job_role: JOB_ROLE,
+          job_role_skills: JOB_ROLE_SKILLS,
+          ai_interview_skills: JSON.stringify(AI_INTERVIEW_SKILLS),
         },
       }),
     });
