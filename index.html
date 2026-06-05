@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iMocha | AI Skill Validation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/eventemitter3@latest/umd/eventemitter3.min.js"></script>
+  <script>window.eventemitter3 = { EventEmitter: window.EventEmitter3 };</script>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@latest/dist/livekit-client.umd.js"></script>
+  <script>window.livekitClient = window.LivekitClient;</script>
+  <script src="https://cdn.jsdelivr.net/npm/retell-client-js-sdk@latest/dist/index.umd.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:        #2563EB;
+      --blue-hover:  #1D4ED8;
+      --blue-light:  #EFF6FF;
+      --blue-border: #BFDBFE;
+      --orange:      #E8450A;
+      --navy:        #1E1B4B;
+      --text:        #111827;
+      --text-2:      #374151;
+      --text-3:      #6B7280;
+      --border:      #E5E7EB;
+      --bg:          #F3F4F6;
+      --white:       #FFFFFF;
+      --green:       #16A34A;
+      --green-bg:    #DCFCE7;
+      --red:         #DC2626;
+      --font:        'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── SCREEN MANAGEMENT ── */
+    .screen { display: none; }
+    .screen.active { display: flex; }
+
+    /* ══════════════════════════════════════
+       iMOCHA LOGO
+    ══════════════════════════════════════ */
+    .imocha-logo {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      user-select: none;
+    }
+    .imocha-logo img {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN 1 — ENTRY
+    ══════════════════════════════════════ */
+    #screen-entry {
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .entry-card {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.08);
+      display: flex;
+      overflow: hidden;
+      width: 100%;
+      max-width: 880px;
+      min-height: 540px;
+    }
+
+    /* ── ILLUSTRATION PANEL ── */
+    .entry-illus {
+      width: 46%;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 0 44px;
+
+      background: linear-gradient(175deg, #eaebf0 0%, #d4d6e0 20%, #c2c4d0 50%, #cbcdd8 75%, #dfe0e8 100%);
+    }
+
+    /* Dark overlay to ensure text/badges remain readable over the image */
+    .entry-illus::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(5,12,28,0.15) 0%,
+        rgba(5,12,28,0.05) 50%,
+        rgba(5,12,28,0.55) 100%
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Horizontal separator line at bottom */
+    .entry-illus::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    }
+
+    /* Central illustration SVG */
+    .illus-visual {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    /* Avatars row */
+    .illus-avatars {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -58%);
+      display: flex;
+      align-items: flex-end;
+      gap: 0;
+      z-index: 2;
+    }
+
+    .illus-avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* Person figure */
+    .fig-person {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .fig-head {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: #C8956A;
+      position: relative;
+      overflow: hidden;
+    }
+    .fig-head::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 50%;
+      background: #3D2314;
+      border-radius: 50% 50% 0 0;
+    }
+    .fig-body {
+      width: 64px; height: 60px;
+      background: #1E3A5F;
+      border-radius: 12px 12px 0 0;
+      margin-top: 2px;
+      position: relative;
+    }
+    .fig-body::before {
+      content: '';
+      position: absolute;
+      top: 8px; left: 50%; transform: translateX(-50%);
+      width: 18px; height: 36px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+    }
+
+    /* AI figure */
+    .fig-ai-head {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1E40AF, #2563EB);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 24px rgba(37,99,235,0.5);
+      position: relative;
+    }
+    .fig-ai-head::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(37,99,235,0.4);
+      animation: ai-pulse 2s ease-in-out infinite;
+    }
+    @keyframes ai-pulse {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50%       { transform: scale(1.12); opacity: 1; }
+    }
+    .fig-ai-body {
+      width: 64px; height: 60px;
+      background: linear-gradient(160deg, #1E3A8A, #1D4ED8);
+      border-radius: 12px 12px 0 0;
+      margin-top: 2px;
+    }
+
+    /* Conversation bridge between the two figures */
+    .illus-bridge {
+      width: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding-bottom: 16px;
+    }
+
+    .bridge-waves {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 32px;
+    }
+
+    .bridge-bar {
+      width: 3px;
+      border-radius: 2px;
+      background: linear-gradient(to top, rgba(37,99,235,0.3), rgba(232,69,10,0.7));
+      animation: bridge-anim 1.2s ease-in-out infinite;
+    }
+    .bridge-bar:nth-child(1) { height: 8px;  animation-delay: 0s;    }
+    .bridge-bar:nth-child(2) { height: 18px; animation-delay: 0.1s;  }
+    .bridge-bar:nth-child(3) { height: 28px; animation-delay: 0.2s;  }
+    .bridge-bar:nth-child(4) { height: 20px; animation-delay: 0.3s;  }
+    .bridge-bar:nth-child(5) { height: 12px; animation-delay: 0.4s;  }
+    .bridge-bar:nth-child(6) { height: 22px; animation-delay: 0.5s;  }
+    .bridge-bar:nth-child(7) { height: 14px; animation-delay: 0.6s;  }
+
+    @keyframes bridge-anim {
+      0%, 100% { transform: scaleY(0.4); opacity: 0.5; }
+      50%       { transform: scaleY(1);   opacity: 1;   }
+    }
+
+    /* Desk / table */
+    .illus-desk {
+      position: absolute;
+      bottom: 138px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      z-index: 1;
+    }
+    .desk-top {
+      height: 10px;
+      background: rgba(255,255,255,0.10);
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .desk-legs {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+    .desk-leg {
+      width: 6px;
+      height: 30px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 0 0 3px 3px;
+    }
+
+    /* Feature badges */
+    .illus-badges {
+      position: absolute;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .illus-badges.left  { left: 18px;  top: calc(50% + 57px); transform: translateY(-50%); }
+    .illus-badges.right { right: 18px; top: calc(50% + 57px); transform: translateY(-50%); }
+
+    .illus-badge {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 8px;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .badge-icon {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .badge-icon.orange { background: rgba(232,69,10,0.25); }
+    .badge-icon.blue   { background: rgba(37,99,235,0.30); }
+    .badge-icon.green  { background: rgba(22,163,74,0.25); }
+
+    .badge-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .badge-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .badge-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.85);
+      line-height: 1;
+    }
+
+    /* Bottom copy */
+    .illus-copy {
+      position: relative;
+      z-index: 4;
+      text-align: center;
+      padding: 0 32px;
+    }
+
+    .illus-copy-headline {
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      letter-spacing: -0.3px;
+    }
+
+    .illus-copy-headline em {
+      font-style: normal;
+      color: #E8450A;
+    }
+
+    .illus-copy-sub {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.7;
+    }
+
+    /* Form panel */
+    .entry-form-wrap {
+      flex: 1;
+      padding: 52px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .entry-logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 36px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+      background: var(--white);
+    }
+
+    .form-group input::placeholder { color: var(--text-3); }
+
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 28px;
+      margin-top: 4px;
+    }
+
+    .consent-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .consent-row label {
+      font-size: 13px;
+      color: var(--text-3);
+      line-height: 1.6;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-primary:active { transform: scale(0.995); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2 — SETUP
+    ══════════════════════════════════════ */
+    #screen-setup {
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .setup-card {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 820px;
+      padding: 52px 56px;
+    }
+
+    .setup-card h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--blue);
+      text-align: center;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .setup-subtitle {
+      text-align: center;
+      color: var(--text-3);
+      font-size: 14.5px;
+      line-height: 1.7;
+      margin-bottom: 32px;
+    }
+
+    .setup-subtitle strong {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    /* Tabs */
+    .setup-tabs {
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .setup-tab {
+      flex: 1;
+      padding: 13px 16px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--bg);
+      border: none;
+      font-family: var(--font);
+      color: var(--text-3);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .setup-tab.active {
+      background: var(--white);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Device check panel */
+    .device-check-wrap {
+      display: flex;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .avatar-box {
+      width: 180px;
+      height: 160px;
+      background: var(--bg);
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .mic-status-card {
+      flex: 1;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .mic-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--green-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mic-icon-wrap svg { width: 20px; height: 20px; color: var(--green); }
+
+    .mic-status-text strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .mic-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--green);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .mic-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .mic-hint { font-size: 13px; color: var(--text-3); }
+
+    /* Tips panel */
+    .tips-hint {
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-3);
+      margin-bottom: 16px;
+    }
+
+    .tips-box {
+      border-left: 3px solid var(--blue);
+      background: #FAFBFF;
+      border-radius: 0 10px 10px 0;
+      padding: 22px 26px;
+    }
+
+    .tips-box h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.55;
+    }
+
+    .tip-item:last-child { margin-bottom: 0; }
+
+    .tip-check {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      color: var(--blue);
+      margin-top: 1px;
+    }
+
+    .setup-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 28px;
+    }
+
+    .btn-proceed {
+      padding: 12px 26px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+    .btn-proceed:hover { background: var(--blue-hover); }
+
+    /* ══════════════════════════════════════
+       SCREEN 3 — INTERVIEW
+    ══════════════════════════════════════ */
+    #screen-interview {
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--white);
+    }
+
+    .interview-header {
+      padding: 16px 32px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--white);
+    }
+
+    .interview-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .interview-session-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+
+    .btn-end {
+      padding: 9px 20px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-end:hover { border-color: var(--red); color: var(--red); }
+
+    /* Interview body */
+    .interview-body {
+      flex: 1;
+      display: flex;
+      padding: 28px 32px;
+      gap: 28px;
+    }
+
+    /* Visualizer side */
+    .viz-side {
+      flex: 0 0 58%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .viz-container {
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 4/3;
+      background: linear-gradient(160deg, #0c1e3a 0%, #132f50 45%, #0a1e38 100%);
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle noise texture on viz */
+    .viz-container::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 80%, rgba(37,99,235,0.12) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    /* White orb */
+    .viz-orb {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #ffffff 0%, #e8eef8 55%, #c8d5ed 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      box-shadow:
+        0 0 60px rgba(255,255,255,0.18),
+        0 0 120px rgba(255,255,255,0.08);
+    }
+
+    /* Waveform inside orb */
+    .waveform {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 52px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      background: var(--blue);
+      border-radius: 2px;
+      height: 6px;
+      transition: height 0.1s ease;
+    }
+
+    .waveform.agent-talking .wave-bar {
+      animation: wave-agent 0.6s ease-in-out infinite;
+      background: var(--blue);
+    }
+
+    .waveform.user-talking .wave-bar {
+      animation: wave-user 0.4s ease-in-out infinite;
+      background: #3B82F6;
+    }
+
+    @keyframes wave-agent {
+      0%, 100% { height: 4px; }
+      50% { height: var(--h, 28px); }
+    }
+
+    @keyframes wave-user {
+      0%, 100% { height: 3px; }
+      50% { height: var(--h, 20px); }
+    }
+
+    /* Status pill */
+    .status-pill {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.10);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.88);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9CA3AF;
+      flex-shrink: 0;
+    }
+    .status-dot.listening { background: var(--green); animation: blink 1.2s ease-in-out infinite; }
+    .status-dot.speaking  { background: #60A5FA; animation: blink 0.8s ease-in-out infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .btn-start-interview {
+      padding: 12px 32px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+    .btn-start-interview:hover { background: var(--blue-hover); }
+    .btn-start-interview:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Transcript side */
+    .transcript-side {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--white);
+      overflow: hidden;
+    }
+
+    .transcript-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .transcript-header svg { width: 17px; height: 17px; color: var(--blue); }
+
+    .transcript-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .transcript-empty {
+      color: var(--text-3);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .transcript-entry {
+      margin-bottom: 16px;
+      animation: fade-up 0.25s ease;
+      line-height: 1.6;
+    }
+
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .transcript-line {
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+
+    .transcript-speaker-name {
+      font-weight: 700;
+    }
+
+    .transcript-speaker-name.agent { color: var(--blue); }
+    .transcript-speaker-name.user  { color: var(--text); }
+
+    /* User chip — floating bottom-right */
+    .user-chip {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 50;
+    }
+
+    .user-chip-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+    }
+
+    .user-chip-label {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    /* ══════════════════════════════════════
+       MODAL
+    ══════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 32px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    }
+
+    .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .modal p  { font-size: 14px; color: var(--text-3); line-height: 1.6; margin-bottom: 24px; }
+
+    .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+
+    .btn-cancel {
+      padding: 10px 22px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      font-family: var(--font);
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text-2);
+      transition: border-color 0.2s;
+    }
+    .btn-cancel:hover { border-color: var(--text-3); }
+
+    .btn-confirm-end {
+      padding: 10px 22px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-confirm-end:hover { background: var(--blue-hover); }
+
+    /* ══════════════════════════════════════
+       SCREEN 4 — FEEDBACK
+    ══════════════════════════════════════ */
+    #screen-feedback {
+      min-height: 100vh;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px;
+      background: var(--bg);
+    }
+
+    .feedback-card {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.07);
+      width: 100%;
+      max-width: 680px;
+      padding: 52px 56px;
+    }
+
+    .feedback-logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .feedback-card h2 {
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text);
+      margin-bottom: 40px;
+    }
+
+    .feedback-question {
+      margin-bottom: 36px;
+    }
+
+    .feedback-question:last-of-type { margin-bottom: 0; }
+
+    .feedback-question p {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .stars {
+      display: flex;
+      gap: 10px;
+    }
+
+    .star {
+      font-size: 32px;
+      cursor: pointer;
+      color: #D1D5DB;
+      transition: color 0.15s, transform 0.1s;
+      line-height: 1;
+    }
+    .star:hover, .star.active { color: #F59E0B; }
+    .star:hover { transform: scale(1.1); }
+
+    .feedback-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 36px 0;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 40px;
+      transition: background 0.2s;
+    }
+    .btn-submit:hover { background: var(--blue-hover); }
+
+    /* ══════════════════════════════════════
+       SCREEN 5 — THANK YOU
+    ══════════════════════════════════════ */
+    #screen-thankyou {
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      background: var(--bg);
+    }
+
+    .thankyou-card {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.07);
+      width: 100%;
+      max-width: 520px;
+      padding: 56px 48px;
+      text-align: center;
+    }
+
+    .thankyou-logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .thankyou-check {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+
+    .thankyou-check svg {
+      width: 32px;
+      height: 32px;
+      color: var(--blue);
+    }
+
+    .thankyou-card h2 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .thankyou-card p {
+      color: var(--text-3);
+      font-size: 15px;
+      line-height: 1.75;
+      margin-bottom: 12px;
+    }
+
+    .thankyou-card p:last-of-type { margin-bottom: 0; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111827;
+      color: white;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 200;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── DASHBOARD LINK ── */
+    .dashboard-link {
+      display: block;
+      font-size: 13px;
+      color: #9AA0B0;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: var(--font);
+      padding: 0;
+      margin-top: 14px;
+    }
+    .dashboard-link:hover { text-decoration: underline; }
+
+    /* ── DASHBOARD MODAL ── */
+    .dashboard-modal-box {
+      width: 92vw;
+      height: 90vh;
+      background: white;
+      border-radius: 16px;
+      overflow-y: auto;
+      padding: 0;
+      position: relative;
+    }
+    .dashboard-close-btn {
+      position: sticky;
+      top: 16px;
+      float: right;
+      margin: 16px 16px 0 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.08);
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      flex-shrink: 0;
+    }
+    .dashboard-close-btn:hover { background: rgba(0,0,0,0.15); }
+
+    /* ── DASHBOARD SCOPED STYLES ── */
+    .dash-scope {
+      --blue: #1A2B5F; --blue-mid: #2D4A9A; --blue-light: #EEF2FF;
+      --orange: #E8450A; --text: #1A1A2E; --text-sec: #5A6070; --text-muted: #9AA0B0;
+      --border: #E2E6F0; --white: #fff; --bg: #F4F6FA;
+      --green: #16A34A; --green-light: #DCFCE7;
+      --red: #DC2626; --red-light: #FEE2E2;
+      --amber: #D97706; --amber-light: #FEF3C7;
+      --info-light: #EEF2FF;
+      --font: 'DM Sans', sans-serif;
+      font-family: var(--font); background: var(--white); color: var(--text); padding: 32px 24px;
+    }
+    .dash-scope .page{max-width:1100px;margin:0 auto;}
+    .dash-scope .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+    .dash-scope .header-left{display:flex;align-items:center;gap:16px;}
+    .dash-scope .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;color:var(--text);}
+    .dash-scope .logo-icon{width:28px;height:28px;}
+    .dash-scope .title-block h1{font-size:18px;font-weight:600;color:var(--text);}
+    .dash-scope .title-block p{font-size:13px;color:var(--text-sec);margin-top:2px;}
+    .dash-scope .demo-badge{background:var(--amber-light);color:var(--amber);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid #FCD34D;}
+    .dash-scope .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+    .dash-scope .kpi{background:var(--white);border:1px solid #D0D5E0;border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,0.09);}
+    .dash-scope .kpi-label{font-size:12px;color:var(--text-sec);margin-bottom:8px;}
+    .dash-scope .kpi-value{font-size:26px;font-weight:600;line-height:1;}
+    .dash-scope .kpi-sub{font-size:11px;margin-top:6px;}
+    .dash-scope .kpi-sub.up{color:var(--red);}
+    .dash-scope .kpi-sub.down{color:var(--green);}
+    .dash-scope .kpi-sub.neutral{color:var(--text-muted);}
+    .dash-scope .kpi-sub.warn{color:var(--amber);}
+    .dash-scope .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .dash-scope .card{background:var(--white);border:1px solid #D0D5E0;border-radius:14px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,0.09);}
+    .dash-scope .card-title{font-size:14px;font-weight:600;margin-bottom:4px;}
+    .dash-scope .card-sub{font-size:11px;color:var(--text-muted);margin-bottom:14px;line-height:1.5;}
+    .dash-scope .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;}
+    .dash-scope .legend span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-sec);}
+    .dash-scope .legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+    .dash-scope .chart-wrap{position:relative;width:100%;}
+    .dash-scope .workload-bar{display:flex;border-radius:8px;overflow:hidden;height:38px;margin-bottom:10px;}
+    .dash-scope .wl-seg{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;}
+    .dash-scope .insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+    .dash-scope .insight{border-radius:10px;padding:14px;border-left:3px solid transparent;}
+    .dash-scope .insight.red{background:var(--red-light);border-left-color:var(--red);}
+    .dash-scope .insight.amber{background:var(--amber-light);border-left-color:var(--amber);}
+    .dash-scope .insight.blue{background:var(--info-light);border-left-color:var(--blue-mid);}
+    .dash-scope .insight.green{background:var(--green-light);border-left-color:var(--green);}
+    .dash-scope .insight-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px;}
+    .dash-scope .insight.red .insight-title{color:var(--red);}
+    .dash-scope .insight.amber .insight-title{color:var(--amber);}
+    .dash-scope .insight.blue .insight-title{color:var(--blue-mid);}
+    .dash-scope .insight.green .insight-title{color:var(--green);}
+    .dash-scope .insight p{font-size:12px;color:var(--text-sec);line-height:1.6;}
+    .dash-scope .footer-note{font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:14px;line-height:1.7;}
+    @media(max-width:700px){.dash-scope .charts-grid,.dash-scope .insight-grid{grid-template-columns:1fr;}}
+    .dash-scope .filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap;}
+    .dash-scope .filter-group{display:flex;align-items:center;gap:6px;}
+    .dash-scope .filter-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-right:2px;white-space:nowrap;}
+    .dash-scope .pill{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;font-family:var(--font);cursor:pointer;color:var(--text);transition:all 0.15s;}
+    .dash-scope .pill:hover{border-color:var(--blue-mid);}
+    .dash-scope .pill.active{background:var(--blue);border-color:var(--blue);color:var(--white);}
+    .dash-scope .filter-select{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-family:var(--font);color:var(--text);cursor:pointer;outline:none;}
+    .dash-scope .filter-select:focus{border-color:var(--blue-mid);}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1 — ENTRY
+══════════════════════════════════════ -->
+<div id="screen-entry" class="screen active">
+  <div class="entry-card">
+
+    <!-- Illustration panel -->
+    <div class="entry-illus">
+
+      <!-- Left badges -->
+      <div class="illus-badges left">
+        <div class="illus-badge">
+          <div class="badge-icon orange">🔒</div>
+          <div class="badge-text">
+            <span class="badge-label">Privacy</span>
+            <span class="badge-value">Confidential</span>
+          </div>
+        </div>
+        <div class="illus-badge">
+          <div class="badge-icon green">✓</div>
+          <div class="badge-text">
+            <span class="badge-label">Format</span>
+            <span class="badge-value">Voice-based</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right badges -->
+      <div class="illus-badges right">
+        <div class="illus-badge">
+          <div class="badge-icon blue">⏱</div>
+          <div class="badge-text">
+            <span class="badge-label">Duration</span>
+            <span class="badge-value">~20 minutes</span>
+          </div>
+        </div>
+        <div class="illus-badge">
+          <div class="badge-icon blue">✦</div>
+          <div class="badge-text">
+            <span class="badge-label">Powered by</span>
+            <span class="badge-value">AI Agent</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom copy -->
+      <div class="illus-copy">
+        <div class="illus-copy-headline">Employee Skill Validation<br><em>Your Skills Matter.</em></div>
+        <div class="illus-copy-sub">Your assessment is 100% confidential.</div>
+      </div>
+
+    </div>
+
+    <!-- Form panel -->
+    <div class="entry-form-wrap">
+      <div class="entry-logo-wrap">
+        <a class="imocha-logo" href="#">
+          <img src="data:image/webp;base64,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" alt="iMocha" />
+        </a>
+      </div>
+
+      <div class="form-group">
+        <label for="input-name">Full Name</label>
+        <input type="text" id="input-name" placeholder="Enter your full name" autocomplete="name" />
+      </div>
+
+      <div class="consent-row">
+        <input type="checkbox" id="consent-check" checked />
+        <label for="consent-check">
+          I agree to the processing of my personal data (name and voice) for the purpose of conducting this skill validation session.
+        </label>
+      </div>
+
+      <button class="btn-primary" id="btn-entry-proceed" onclick="proceedToSetup()">
+        Continue
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2 — SETUP
+══════════════════════════════════════ -->
+<div id="screen-setup" class="screen">
+  <div class="setup-card">
+    <h1>Welcome to Your AI Skill Validation</h1>
+    <p class="setup-subtitle">
+      This session uses an AI-powered voice agent to assess your professional skills. Your results for
+      <strong id="setup-name-display">you</strong> will remain confidential.
+    </p>
+
+    <div class="setup-tabs">
+      <button class="setup-tab active" id="tab-device" onclick="switchTab('device')">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M0 4s0-2 2-2h12s2 0 2 2v6s0 2-2 2h-4c0 .667.083 1.167.25 1.5H11a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1h.75c.167-.333.25-.833.25-1.5H2s-2 0-2-2V4zm1.398-.855a.758.758 0 0 0-.254.302A1.46 1.46 0 0 0 1 4.01V10c0 .325.078.502.145.602.07.105.17.188.302.254a1.464 1.464 0 0 0 .538.143L2.01 11H14c.325 0 .502-.078.602-.145a.758.758 0 0 0 .254-.302 1.464 1.464 0 0 0 .143-.538L15 9.99V4c0-.325-.078-.502-.145-.602a.757.757 0 0 0-.302-.254A1.46 1.46 0 0 0 13.99 3H2c-.325 0-.502.078-.602.145z"/>
+        </svg>
+        Device Check
+      </button>
+      <button class="setup-tab" id="tab-tips" onclick="switchTab('tips')">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v13.5a.5.5 0 0 1-.777.416L8 13.101l-5.223 2.815A.5.5 0 0 1 2 15.5V2zm2-1a1 1 0 0 0-1 1v12.566l4.723-2.482a.5.5 0 0 1 .554 0L13 14.566V2a1 1 0 0 0-1-1H4z"/>
+        </svg>
+        Interview Tips
+      </button>
+    </div>
+
+    <!-- Device Check panel -->
+    <div class="tab-panel active" id="panel-device">
+      <div class="device-check-wrap">
+        <div class="avatar-box">
+          <div class="avatar-circle" id="setup-avatar">A</div>
+        </div>
+        <div class="mic-status-card" id="mic-status-card">
+          <div class="mic-icon-wrap" id="mic-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </div>
+          <div class="mic-status-text">
+            <strong>Microphone</strong>
+            <div class="mic-badge" id="mic-badge">Checking...</div>
+            <div class="mic-hint" id="mic-hint">Requesting microphone access...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips panel -->
+    <div class="tab-panel" id="panel-tips">
+      <p class="tips-hint">Here are some helpful tips to prepare for your AI skill validation</p>
+      <div class="tips-box">
+        <h3>Step-by-Step Instructions</h3>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          Speak naturally and take your time — there's no rush.
+        </div>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          Be specific — concrete examples best demonstrate your skills.
+        </div>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          Answer each question fully — accuracy matters more than speed.
+        </div>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          Speak at a moderate pace and in a quiet environment.
+        </div>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          Wait for the agent to finish speaking before responding.
+        </div>
+        <div class="tip-item">
+          <svg class="tip-check" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          This session takes approximately 20 minutes.
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-footer">
+      <button class="btn-proceed" onclick="proceedToInterview()">
+        Proceed
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 3 — INTERVIEW
+══════════════════════════════════════ -->
+<div id="screen-interview" class="screen">
+
+  <div class="interview-header">
+    <div class="interview-header-left">
+      <a class="imocha-logo" href="#">
+        <img src="data:image/webp;base64,UklGRhwNAABXRUJQVlA4WAoAAAAQAAAA6gAAMgAAQUxQSEYHAAABoIZt2/FGupMGY8+iY5sd27Zt27Zt21jb3rE9q7GVjus8P773ed73+9pt/0bEBEDfXXrMZ19VBoBmN+99NDgrkq6ltj4jInqeCUj2kogo7rduPour4e4z1w7PzZlkcLX+k9jGQBFi747w4b0fSBk12ZU0yP8jCVsDxTmifyudIn5VUsA/P5rMvQotfoWjFom/jL+SXGcdkGI7d14j9aiPvpib7X8l+x2yBvfFn3x/ky1NALgWM5RLlPcGEdHLmooUvwcCgcCFfDY0uBUIBJ7tjWdtSB0Vb4qHkz1FYZ3N1JG4TpLySRpLeVL+6TaW4SEp08avtkx0fMl2l7SbAbkkZRRYo6ogKUtsL0tFFQ0yto3U6f/P0l8i7YhQAL8Juqq8hyyx6SVduEWyF9kM1QgmBg6S9oU6AJB6xLGg6jMV3n9ARJ9D2oabJaOvzST/lxIBzUnz0ZR84PNsjLQEy6vQiSi6rChLLFNHg9obWUiJgLR3ZRGTk0Ne4E8iopvvq1x/BIdAvkb1u0vnSSYDJaITAwtI/HchaLsXEhHdrqpA1U7Q9G+II6IfMkGHtut5TlEiIFVAdCwjTA4l648Dq1fpvisijw6Qo0O3klCLqJ7WWEoMDCfplQwwO8vCLtcTy26k0sj5OjHg+k/yJh8Mu3+RvEzjFFqi8QMlBsqSdBiM54wUUBfHxJYR9SQ7sjUdPXvBlAGVUxpKXW3g1AVTejXMZMZTse/48UPqpDYR2nTI+CEt8mvMklzzmsNqyQcaXwSUp9MaoPNeQaYn5tJOOEdsxFct3Fqejt9HkTp4uIdHK8vKACkjPy6j4e1zjNRnhnqwJ6D8xfOLpB9szBUU3JelI7aaCZoo2E+mPGOek/xSNY1m10h+rZVGn5ckjFvjk1T6m6TnywRJnfupICqdHTgqoPSi9FwNIxH5mcZkKvsp0g4uChEk30P6a30S7R983IAYkr8kNu9lwcewtbPgaTLn0G8uRerbpoo9JJMfe5i0x8lkHxtoNTMoSKbzVn7AXMhhDwb8fkp5uAYcRP0Uq8lQzvtkdqvK/weZDOS3Iy5MUSOGzMGdI7c1G+KnsaPM81AAFeOYsxru38l0V8UyMhleFnbQB5bk/5Ed8dxYo39V9CXgu0Tqn8drDCHj4ekBlA2aCJSG1uMzNyURKQGMpf+dmjWCKmqN6aR+k1sjxUPBpw3e8+cbdoOjuQC+J/58nzy+dBUWvaZAaej8XccFFD/OURXAc0dwqF1Wf85el+JHnjBlGodgG/OgQgQzAhodiY1oB2Xqj7mHIcgV5JZ6oHx/cH7o3MoAa8qzXDegBvGTXLD6N0sy7/r7mvXqCp893k9IHd3TIRkeqiiS1MdDdD7mhoBNdo6hGhhN7EHoC1pCXZsbBCzg1oMNOST4jviF9rQn/nUKZ6A9w0YXg8495oabQxNuPD5g4rLZEA3WE8EMBb5jItJzqCkIFzz12vKZgNI5BF9qzIZOGmIXQOgJZ3biIvMrnIB7kn+ZzyF0P+DOCKixHZkiBdfhlOwvRX8n08rJ9ZbgLPMl7jObnHFH8ohZKsEhbo3kdzvmk3CHYzBUElcVWnm5DqJDzHd4wqxyXDgzU/Q111hCDczleCVp5Rz3IcE66GXmRotuMgfwH/Ox4+4wW0SnuWTPJbfTmXL/SsJACuegaBRzP52BkNfMl5LcQWYRfmMee512irnmEqSN4bBUQl96DC0j6Xw4CLOZFjCAw0xMLsF8YjtgOUPdnbaToSaC8STIESOhnR4Trlkkjc7iKP85xS4YmcLQYT9TLpqJzoQG3IsiXGavI/py90OZYq8lOCCib9PopdxN4l1wFJKVCgsLK+o2kyeOoeMFLSGdXxL7JeB5yNDLHl5L5s1xV0KdEBrL0L0GFlebZyQqFCmi2w116l0n8fMsDtPVwD6Ogoc2LN5zl4SVAIzhiO7vW7z6pygiuvqeA/AJR3Rl24Kt/5I0L4BpMqKf67g5f8tDpNkfCUjuV5z2BwCQ/F+B9Mq7DigTJ9C3+C5oEN1dnseSbv1z0v3NlZCgj6k7GS2oGG2CLmW2D6ttQslXOkR3fQC+Iu2boUhQsNjMi5JQdw2aoNkOSHbCJjSK0aI8AKK0wgsjgXHNNXEvDHyXCAOPSjsA7563Cb318gMu0n1bAwkN0PaR1jdZIA07p/VnFjgB6T/X+FQLA2Lse1IFJv1vmaKW/EGmmKE+zBs/h4zzw0WnWkPT0+8f0fXObgCoxdwXnGM6qODqck3wuKvrmSomE4M64XZdyAGzFcaNtzaBsuF4ZRMY9vYcbx1XHuIULTaceEYUdfvbaSVh0F1p/k8PYuntzcMr6oZA3W68dWxxQb7R463dQhggpN7aE4+jH57b3SIZUHrseGt1CAudtyV2VSok7Mlgrx8Jrmf4S3NnyyPJmWNPFJcPwFvmROcQJEXfn/VI8coH4KDl6e4KSLL6qs8+EvOqEwCkXXxgfJgbSdzkfiRNAVZQOCCwBQAA0BkAnQEq6wAzAD5RJI5Fo6IhE3u1RDgFBLMG4XXMOGQQD8AP1A/oCKHozpPsC98/ML8gPmBsL93/HvHunC7WP1X29fMz+w+oD9NewB+mv64dYTzEfs7+tPvEfrl7Q/7j6gH83/u3WXf3j1AP1f9NP9Wvgu/cD9uPgV/Xr/7+wB6AGvZys5nI3WvdoeABgRnI2druo/gSXi5Hm7q3nUPj4VD79ZD407z0MqZDo+piwHXoHJCMxWoeHVoZ5uDD+V/WhatI/6fmPxChks6AxsvYueozYgkRwAAAk8X2D70DiCGeaMSzkSRsuJo4NslIw+iQHG78B4law3Au7RrwXJ+Qw1fLoMvFmoZZJNvokzN5fW/WnpEJFU3+i2mtyHUVS/wlz+H7T+JxuymAqIjcRjdWsgoWT8Gs3i9QkpI49keV6j47tfzUfV8mt2EzW6h36roClrqhVFje90vZkd4mV8N6D5xvZcHe46/eJqBiwvA8O1/4yWFxwsGoGs6f9f0qbLOQvxDER7W/NREtn/kVeWTko6so8W/Cdm2feCUi4hbYQ2tWfEjlbZgIv90HWyrKM5QEb9SLISV4WzA5mElvbFMIKPK1A0kkfb7aX7ut9JSOiSaPvO691sLp9QMrUzEDiMN2a6kC10nqh7EwWCczmWt9RoxOWW0XvemDy5djCjTvWJgXfcAGj5S3EofWeYDO2sFn/RS6GCB+ikMvAbAHoYP7fS73/ettJplM1hO23ScJGWxAYC3JnAm4/f3p7s19GcjUPR8viK6oAKZqb/f9r/P+mjqzx/r4d+vu0NkZ4n/ttkz8HL8HtkySKXmOXvhYqDdZ5WcrQ/BWdbSPAme/GlM8OWMEWTvOZoFSYHc/eXI94vzVCYFO/WlFKaIc4cEaJnBrTrcuwnLF2i7C+JO74Azs3U/XnyOKfqq9PbWUzkQR6Cc9ZwopkyjYnstkqncTNsxFf1/uj3grzUFlhAcrFbH5IB6jeQE/NRVku0uCxi/R1YwKY+wjo3Dw/pqc6ovm4a5EUyYCpjOkBaBKLXL6GieXX4dEo9X0814Wg99uV9ej+FMXrLWh/tI9hK6jG1ylA2h4qpV8lsdowj0ypOTA/bDeCNpZbNWb++xDLF2WFqkrdNqqVhIkbr8kW48v47WU+8owqnJUy1GsKk8Amwx/ADmRRX0Js3qkZ7/qOKn0YrbZpy1H3i7lRoOvwFAWacHOEkbESkCS/wN57TC4TNPAKeHncxIFkReTdothlneUiAcgfkmj+xhlaSNKC7PZrwUSurbmFmFvjmhQ/foDN85qqnBT0/Hq1+7W7v01XpZja1jy8FG6wyudlUUAD5lyLRO3g+proInFvLS0wZx1hY1fiG/qBO/ZyvX+d622F6a5m23i1UXB/1mSs/gbg2G9hPByVYGm6Eowsfsuth+voJqRDXYMvv2zCujkfz8Ob+4h5Z0MY/+hvWFkx48XHzwiYfqnzYSf8p0P/hgdj9vML2DST0gN9SEWEY1mxbe3S0J/+Yo1MkcwRgd6DcFemCnwn3I7q4TLpcYNSepG9z2ka2tWWI6ZQFl80Q56sycYCw6nOEAR9SZhop6jtoTUh88xDXUId5EUabszscQLHomFQFXHV9Wts34hZMjjJ3EOFrabcFiRzZkFdccmkW9jXiEHY3xVfl/wi+/PqqeFzKLWTYl2GPRf3GB1Mha/iGu7gRa6jTC/itgOTqsKXzlv9pelV0O+FzBVZvL4mSSl+edyOtf4bfveR3edPueD6xdS0neVMTC5oVT9Rq6ImSOGE+VpexqXVzhxp/6wrlSxoR5KNcB/yQwcf77qcWHaVGLmY6Tfe3Z3x42kZl51VlYRI9taDq6jcRfJQUm6+ipoBPIOvs3u94RDkhv/6abgj2KlWCld+Qch6xC5nbKlShOQJqv5VIyh406RM7wAAAAAAAAAAAAAAAAAAA==" alt="iMocha" />
+      </a>
+      <span class="interview-session-label">AI Skill Validation</span>
+    </div>
+    <button class="btn-end" onclick="requestEndInterview()">End Session</button>
+  </div>
+
+  <div class="interview-body">
+
+    <!-- Visualizer -->
+    <div class="viz-side">
+      <div class="viz-container" id="viz-container">
+        <div class="viz-orb">
+          <div class="waveform" id="waveform"></div>
+        </div>
+        <div class="status-pill">
+          <div class="status-dot idle" id="status-dot"></div>
+          <span id="status-text">Ready to begin</span>
+        </div>
+      </div>
+
+      <button class="btn-start-interview" id="btn-start-interview" onclick="startInterview()">
+        Start Interview
+      </button>
+    </div>
+
+    <!-- Transcript -->
+    <div class="transcript-side">
+      <div class="transcript-header">
+        <svg viewBox="0 0 16 16" fill="currentColor">
+          <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+        </svg>
+        Live Transcript
+      </div>
+      <div class="transcript-body" id="transcript-body">
+        <p class="transcript-empty">Transcript will appear here as you and Tara speak.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- User chip -->
+  <div class="user-chip" id="user-chip" style="display:none;">
+    <div class="user-chip-avatar" id="user-chip-avatar">A</div>
+    <div class="user-chip-label" id="user-chip-name">You</div>
+  </div>
+
+</div>
+
+<!-- END INTERVIEW MODAL -->
+<div class="modal-overlay" id="end-modal">
+  <div class="modal">
+    <h3>End Session?</h3>
+    <p>Are you sure you want to end the session? This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm-end" onclick="confirmEnd()">End Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 4 — FEEDBACK
+══════════════════════════════════════ -->
+<div id="screen-feedback" class="screen">
+  <div class="feedback-card">
+    <div class="feedback-logo-wrap">
+      <a class="imocha-logo" href="#">
+        <img src="data:image/webp;base64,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" alt="iMocha" />
+      </a>
+    </div>
+
+    <h2>Session Feedback</h2>
+
+    <div id="feedback-questions"></div>
+
+    <button class="btn-submit" onclick="submitFeedback()">Submit Feedback</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 5 — THANK YOU
+══════════════════════════════════════ -->
+<div id="screen-thankyou" class="screen">
+  <div class="thankyou-card">
+    <div class="thankyou-logo-wrap">
+      <a class="imocha-logo" href="#">
+        <img src="data:image/webp;base64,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" alt="iMocha" />
+      </a>
+    </div>
+
+    <div class="thankyou-check">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    </div>
+
+    <h2>Thank You, <span id="thankyou-name">there</span></h2>
+    <p>Your skill validation is complete. We appreciate your time and engagement — your results will be reviewed shortly.</p>
+    <p>Your manager and HR team will be in touch with the assessment outcome.</p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- DASHBOARD MODAL -->
+<div id="dashboard-modal" style="position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;">
+  <div class="dashboard-modal-box">
+    <button class="dashboard-close-btn" onclick="closeDashboard()">&#x2715;</button>
+    <div class="dash-scope">
+      <div class="page">
+
+        <div class="header">
+          <div class="header-left">
+            <img src="data:image/webp;base64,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" alt="iMocha" style="height:32px;width:auto;display:block;">
+            <div class="title-block">
+              <h1>Skill Validation Analytics</h1>
+              <p>Uber · Jan 2023 – Dec 2024</p>
+            </div>
+          </div>
+          <span class="demo-badge">Illustrative demo data</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total assessments (2yr)</div>
+            <div class="kpi-value" id="kpi-exits">1,847</div>
+            <div class="kpi-sub neutral">of ~21,000 workforce</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Avg pass rate</div>
+            <div class="kpi-value" id="kpi-attrition">8.7%</div>
+            <div class="kpi-sub up">↑ 1.4pp vs industry avg</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Avg session duration</div>
+            <div class="kpi-value" id="kpi-tenure">18 min</div>
+            <div class="kpi-sub up">↓ from 22 min in 2022</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Assessment completion</div>
+            <div class="kpi-value" id="kpi-completion">61%</div>
+            <div class="kpi-sub warn">Form-based baseline</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Follow-up flags</div>
+            <div class="kpi-value" id="kpi-safety">14</div>
+            <div class="kpi-sub up">6 escalated to HR review</div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-group">
+            <span class="filter-label">Year</span>
+            <button class="pill active" data-filter="year" data-value="both" onclick="setPill(this,'year')">Both</button>
+            <button class="pill" data-filter="year" data-value="2023" onclick="setPill(this,'year')">2023</button>
+            <button class="pill" data-filter="year" data-value="2024" onclick="setPill(this,'year')">2024</button>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Department</span>
+            <select class="filter-select" id="dept-filter" onchange="applyFilters()">
+              <option value="all">All Departments</option>
+              <option value="ground-ops">Ground Ops</option>
+              <option value="cabin-crew">Cabin Crew</option>
+              <option value="customer-service">Customer Service</option>
+              <option value="engineering">Engineering</option>
+              <option value="corporate">Corporate</option>
+              <option value="flight-ops">Flight Ops</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Tenure</span>
+            <button class="pill active" data-filter="tenure" data-value="all" onclick="setPill(this,'tenure')">All</button>
+            <button class="pill" data-filter="tenure" data-value="0-1" onclick="setPill(this,'tenure')">0–1 yr</button>
+            <button class="pill" data-filter="tenure" data-value="1-3" onclick="setPill(this,'tenure')">1–3 yrs</button>
+            <button class="pill" data-filter="tenure" data-value="3-5" onclick="setPill(this,'tenure')">3–5 yrs</button>
+            <button class="pill" data-filter="tenure" data-value="5+" onclick="setPill(this,'tenure')">5+ yrs</button>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-title">Top skill gaps identified</div>
+            <div class="card-sub">Q1: Which skill areas showed the most improvement opportunity?</div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#378ADD"></span>2023</span>
+              <span><span class="legend-dot" style="background:#B5D4F4;outline:1px dashed #378ADD"></span>2024</span>
+            </div>
+            <div class="chart-wrap" style="height:240px"><canvas id="c1"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Results by department</div>
+            <div class="card-sub">Assessment scores as % of dept headcount</div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#1D9E75"></span>2023</span>
+              <span><span class="legend-dot" style="background:#9FE1CB;outline:1px dashed #1D9E75"></span>2024</span>
+            </div>
+            <div class="chart-wrap" style="height:240px"><canvas id="c2"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-title">Monthly assessment trend</div>
+            <div class="card-sub">Assessments completed per month, 2023 vs 2024</div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#7F77DD"></span>2023</span>
+              <span><span class="legend-dot" style="background:#CECBF6;outline:1px dashed #7F77DD"></span>2024</span>
+            </div>
+            <div class="chart-wrap" style="height:200px"><canvas id="c3"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Skill dimension scores</div>
+            <div class="card-sub">Q3: % rated "proficient" or above across skill dimensions</div>
+            <div class="chart-wrap" style="height:200px"><canvas id="c4"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-title">Skill proficiency ratings</div>
+            <div class="card-sub">Q4: % rating "good" or "excellent"</div>
+            <div class="chart-wrap" style="height:210px"><canvas id="c5"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Top skills assessed</div>
+            <div class="card-sub">Q10: Most frequently evaluated skill themes across sessions</div>
+            <div class="chart-wrap" style="height:210px"><canvas id="c6"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title">Assessment result distribution</div>
+          <div class="card-sub">Q5: Overall skill proficiency level across assessed employees</div>
+          <div class="workload-bar" id="workload-bar">
+            <div class="wl-seg" style="width:39%;background:#DC2626;">Needs Development 39%</div>
+            <div class="wl-seg" style="width:31%;background:#D97706;">Developing 31%</div>
+            <div class="wl-seg" style="width:18%;background:#16A34A;">Proficient 18%</div>
+            <div class="wl-seg" style="width:12%;background:#9AA0B0;">Advanced 12%</div>
+          </div>
+          <p id="workload-note" style="font-size:11px;color:#DC2626;">39% scored "Needs Development" — highest in Operations (54%) and Support (47%)</p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title" style="margin-bottom:14px;">Actionable insights</div>
+          <div class="insight-grid">
+            <div class="insight red">
+              <div class="insight-title">Critical skill gap: Data analysis</div>
+              <p>34% scored below proficient in data analysis. Only 29% rate their analytical skills as good/excellent. Structured upskilling urgently needed across operational roles.</p>
+            </div>
+            <div class="insight red">
+              <div class="insight-title">Communication gap</div>
+              <p>Only 31% of employees scored "proficient" in communication. Scores declined 8pp YoY. Targeted communication coaching is high-ROI.</p>
+            </div>
+            <div class="insight amber">
+              <div class="insight-title">Operations team readiness</div>
+              <p>22% below proficiency threshold — 54% flagged for development. Matches industry benchmark of ~20%. Immediate training review recommended.</p>
+            </div>
+            <div class="insight amber">
+              <div class="insight-title">Early-tenure skill gaps</div>
+              <p>Avg proficiency drops in years 2–3. 41% of development flags occur in this window. Onboarding and early career training need a structural fix.</p>
+            </div>
+            <div class="insight blue">
+              <div class="insight-title">Technical skills competitive gap</div>
+              <p>29% lag behind industry benchmarks on core technical skills. Learning & Development should review training curriculum as a retention lever.</p>
+            </div>
+            <div class="insight green">
+              <div class="insight-title">Process compliance is strong</div>
+              <p>67% rated proficient or above on process compliance — highest scoring dimension. A foundation to build broader skill confidence on.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          Data basis: Uber headcount ~21,000 (Revelio Labs, 2024). Assessment rates modelled on tech industry benchmarks — operations ~20%, support ~18% (Tech Workforce Association, 2023). Skill gap distributions based on sector-wide validation patterns. All figures are illustrative for demo purposes only and do not represent actual Uber data.
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────
+const SERVER_URL = ''; // relative — works both locally (via server) and in production
+
+// ── STATE ───────────────────────────────
+let employeeName = '';
+let retellClient = null;
+let callActive = false;
+
+// ── FEEDBACK QUESTIONS ───────────────────
+const feedbackQuestions = [
+  'How would you rate your overall skill validation experience?',
+  'How natural and clear was the AI agent during the conversation?',
+  'Did the questions cover the topics most relevant to your role?',
+  'How comfortable did you feel throughout the assessment?',
+];
+
+// ── UTILS ───────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function getInitials(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+// ── WAVEFORM ────────────────────────────
+function buildWaveform() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  const heights = [6,10,16,22,30,38,34,26,38,34,26,18,34,42,34,26,18,12,22,30,22,14,8,6];
+  heights.forEach((h, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'wave-bar';
+    bar.style.setProperty('--h', h + 'px');
+    bar.style.animationDelay = (i * 0.04) + 's';
+    wf.appendChild(bar);
+  });
+}
+
+function setWaveformState(state) {
+  const wf  = document.getElementById('waveform');
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  wf.className = 'waveform';
+
+  if (state === 'agent') {
+    wf.classList.add('agent-talking');
+    dot.className = 'status-dot speaking';
+    txt.textContent = 'Agent is speaking...';
+  } else if (state === 'user') {
+    wf.classList.add('user-talking');
+    dot.className = 'status-dot listening';
+    txt.textContent = 'Listening for your response...';
+  } else {
+    dot.className = 'status-dot';
+    txt.textContent = state === 'ready' ? 'Ready to begin' : 'Call ended';
+  }
+}
+
+// ── SCREEN 1: ENTRY ──────────────────────
+function proceedToSetup() {
+  const input = document.getElementById('input-name').value.trim();
+  if (!input) {
+    showToast('Please enter your name to continue.');
+    document.getElementById('input-name').focus();
+    return;
+  }
+  employeeName = input;
+  document.getElementById('setup-name-display').textContent = employeeName;
+  document.getElementById('setup-avatar').textContent = getInitials(employeeName);
+  showScreen('screen-setup');
+  checkMicrophone();
+}
+
+// ── SCREEN 2: SETUP ──────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.setup-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+async function checkMicrophone() {
+  const badge    = document.getElementById('mic-badge');
+  const hint     = document.getElementById('mic-hint');
+  const iconWrap = document.getElementById('mic-icon-wrap');
+  try {
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+    badge.textContent = 'Connected';
+    badge.style.color = 'var(--green)';
+    hint.textContent  = 'Clear audio is essential for the interview.';
+    iconWrap.style.background = 'var(--green-bg)';
+    iconWrap.querySelector('svg').style.color = 'var(--green)';
+  } catch (e) {
+    badge.textContent = 'Not detected';
+    badge.style.color = 'var(--red)';
+    hint.textContent  = 'Please allow microphone access in your browser settings.';
+    iconWrap.style.background = '#FEE2E2';
+    iconWrap.querySelector('svg').style.color = 'var(--red)';
+  }
+}
+
+function proceedToInterview() {
+  document.getElementById('user-chip-avatar').textContent = getInitials(employeeName);
+  document.getElementById('user-chip-name').textContent   = employeeName + ' (you)';
+  document.getElementById('user-chip').style.display = 'flex';
+  buildWaveform();
+  showScreen('screen-interview');
+}
+
+// ── SCREEN 3: INTERVIEW ──────────────────
+async function startInterview() {
+  const btn = document.getElementById('btn-start-interview');
+  btn.disabled    = true;
+  btn.textContent = 'Connecting...';
+
+  try {
+    const res = await fetch(`${SERVER_URL}/start-call`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employee_name: employeeName }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Failed to start call');
+    }
+
+    const { access_token } = await res.json();
+
+    retellClient = new retellClientJsSdk.RetellWebClient();
+
+    retellClient.on('call_started', () => {
+      callActive = true;
+      setWaveformState('user');
+      btn.style.display = 'none';
+    });
+
+    retellClient.on('call_ended', () => {
+      callActive = false;
+      setWaveformState('ended');
+      setTimeout(() => showScreen('screen-feedback'), 1200);
+    });
+
+    retellClient.on('agent_start_talking', () => setWaveformState('agent'));
+    retellClient.on('agent_stop_talking',  () => setWaveformState('user'));
+
+    retellClient.on('update', (update) => {
+      if (update.transcript) {
+        // Clear placeholder on first real transcript entry
+        const empty = document.querySelector('.transcript-empty');
+        if (empty) empty.remove();
+        renderTranscript(update.transcript);
+      }
+    });
+
+    retellClient.on('error', (err) => {
+      console.error('Retell error:', err);
+      showToast('Connection error. Please refresh and try again.');
+      btn.disabled    = false;
+      btn.textContent = 'Start Interview';
+    });
+
+    await retellClient.startCall({ accessToken: access_token, sampleRate: 24000 });
+
+  } catch (err) {
+    console.error(err);
+    showToast(err.message || 'Could not connect. Is the server running?');
+    btn.disabled    = false;
+    btn.textContent = 'Start Interview';
+  }
+}
+
+function renderTranscript(transcript) {
+  const body = document.getElementById('transcript-body');
+  const existing = body.querySelectorAll('.transcript-entry');
+
+  transcript.forEach((entry, i) => {
+    const isAgent = entry.role === 'agent';
+    const speakerName = isAgent ? 'Tara' : employeeName;
+
+    if (existing[i]) {
+      // Only update the text node if content changed — no DOM removal
+      const textNode = existing[i].querySelector('.transcript-line');
+      const next = `<span class="transcript-speaker-name ${isAgent ? 'agent' : 'user'}">${speakerName}:</span>&nbsp;${entry.content}`;
+      if (textNode && textNode.innerHTML !== next) textNode.innerHTML = next;
+    } else {
+      // New entry — append only
+      const div = document.createElement('div');
+      div.className = 'transcript-entry';
+      div.innerHTML = `<div class="transcript-line"><span class="transcript-speaker-name ${isAgent ? 'agent' : 'user'}">${speakerName}:</span>&nbsp;${entry.content}</div>`;
+      body.appendChild(div);
+    }
+  });
+
+  // Remove stale entries if transcript shrank
+  for (let i = transcript.length; i < existing.length; i++) existing[i].remove();
+
+  body.scrollTop = body.scrollHeight;
+}
+
+// ── END INTERVIEW ────────────────────────
+function requestEndInterview() {
+  document.getElementById('end-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('end-modal').classList.remove('open');
+}
+function confirmEnd() {
+  closeModal();
+  if (retellClient && callActive) {
+    retellClient.stopCall();
+  } else {
+    showScreen('screen-feedback');
+  }
+}
+
+// ── SCREEN 4: FEEDBACK ───────────────────
+function buildFeedbackQuestions() {
+  const container = document.getElementById('feedback-questions');
+  container.innerHTML = '';
+  feedbackQuestions.forEach((q, qi) => {
+    const div = document.createElement('div');
+    div.className = 'feedback-question';
+    div.innerHTML = `
+      <p>${q}</p>
+      <div class="stars">
+        ${[1,2,3,4,5].map(s =>
+          `<span class="star" data-q="${qi}" data-v="${s}" onclick="rateStar(${qi},${s})">★</span>`
+        ).join('')}
+      </div>`;
+    container.appendChild(div);
+    if (qi < feedbackQuestions.length - 1) {
+      container.insertAdjacentHTML('beforeend', '<hr class="feedback-divider"/>');
+    }
+  });
+}
+
+function rateStar(qIndex, value) {
+  document.querySelectorAll(`.star[data-q="${qIndex}"]`).forEach(star => {
+    star.classList.toggle('active', parseInt(star.dataset.v) <= value);
+  });
+}
+
+function submitFeedback() {
+  document.getElementById('thankyou-name').textContent = employeeName.split(' ')[0];
+  showScreen('screen-thankyou');
+}
+
+// ── DASHBOARD DATA ────────────────────────
+const dashboardData = {
+  'all': {
+    '2023': { reasons:[31,26,17,15,13,10], deptAttrition:[20,17,15,11,8,7], monthly:[58,62,81,70,65,72,68,75,88,64,59,54], supervisor:[67,58,52,44,39,31], jobRatings:[61,48,44,41,38,29], newJobOffers:[41,38,29,22,18,12], workload:[39,31,18,12], kpis:{exits:880,attrition:'8.1%',tenure:'3.4 yrs',completion:'59%',safety:6} },
+    '2024': { reasons:[34,28,19,17,14,11], deptAttrition:[22,18,16,12,9,8], monthly:[62,66,85,74,70,78,72,80,92,68,63,57], supervisor:[67,58,52,44,39,31], jobRatings:[61,48,44,41,38,29], newJobOffers:[41,38,29,22,18,12], workload:[39,31,18,12], kpis:{exits:967,attrition:'9.3%',tenure:'3.0 yrs',completion:'63%',safety:8} }
+  },
+  'ground-ops': {
+    '2023': { reasons:[28,22,15,21,11,8], deptAttrition:[20,17,15,11,8,7], monthly:[11,12,16,14,13,14,13,15,17,13,12,11], supervisor:[65,52,48,40,35,25], jobRatings:[55,42,40,38,32,24], newJobOffers:[38,44,22,18,15,14], workload:[54,28,11,7], kpis:{exits:220,attrition:'20.0%',tenure:'2.8 yrs',completion:'55%',safety:3} },
+    '2024': { reasons:[30,24,16,23,12,9], deptAttrition:[22,18,16,12,9,8], monthly:[12,13,18,15,14,15,14,17,19,14,13,12], supervisor:[66,53,49,41,36,26], jobRatings:[56,43,41,39,33,25], newJobOffers:[39,46,23,19,16,14], workload:[56,26,11,7], kpis:{exits:242,attrition:'22.0%',tenure:'2.5 yrs',completion:'58%',safety:4} }
+  },
+  'cabin-crew': {
+    '2023': { reasons:[27,32,18,16,13,9], deptAttrition:[20,17,15,11,8,7], monthly:[10,11,14,12,11,13,12,13,16,11,10,10], supervisor:[68,57,51,43,38,29], jobRatings:[59,45,43,39,36,27], newJobOffers:[35,42,34,20,17,11], workload:[47,30,15,8], kpis:{exits:190,attrition:'17.0%',tenure:'3.0 yrs',completion:'57%',safety:2} },
+    '2024': { reasons:[29,35,20,18,14,10], deptAttrition:[22,18,16,12,9,8], monthly:[11,12,15,13,12,14,13,15,17,12,11,11], supervisor:[69,58,52,44,39,30], jobRatings:[60,46,44,40,37,28], newJobOffers:[36,44,36,21,18,12], workload:[49,29,14,8], kpis:{exits:209,attrition:'18.5%',tenure:'2.7 yrs',completion:'60%',safety:2} }
+  },
+  'customer-service': {
+    '2023': { reasons:[33,25,20,14,12,10], deptAttrition:[20,17,15,11,8,7], monthly:[9,10,13,11,10,12,11,12,15,10,9,9], supervisor:[66,57,51,43,38,30], jobRatings:[60,47,43,40,37,28], newJobOffers:[40,37,30,22,19,11], workload:[42,32,16,10], kpis:{exits:157,attrition:'15.0%',tenure:'3.1 yrs',completion:'60%',safety:1} },
+    '2024': { reasons:[35,27,22,15,13,11], deptAttrition:[22,18,16,12,9,8], monthly:[10,11,14,12,11,13,12,13,16,11,10,10], supervisor:[67,58,52,44,39,31], jobRatings:[61,48,44,41,38,29], newJobOffers:[41,38,31,23,20,12], workload:[44,31,15,10], kpis:{exits:173,attrition:'16.5%',tenure:'2.9 yrs',completion:'62%',safety:1} }
+  },
+  'engineering': {
+    '2023': { reasons:[36,24,16,12,14,12], deptAttrition:[20,17,15,11,8,7], monthly:[7,7,9,8,8,8,8,9,10,7,7,6], supervisor:[69,60,54,46,42,34], jobRatings:[63,50,46,43,40,32], newJobOffers:[44,36,26,24,16,10], workload:[35,34,20,11], kpis:{exits:115,attrition:'11.0%',tenure:'3.6 yrs',completion:'64%',safety:0} },
+    '2024': { reasons:[38,26,18,13,15,13], deptAttrition:[22,18,16,12,9,8], monthly:[8,8,10,9,9,9,9,10,11,8,8,7], supervisor:[70,61,55,47,43,35], jobRatings:[64,51,47,44,41,33], newJobOffers:[46,38,27,25,17,11], workload:[36,34,20,10], kpis:{exits:128,attrition:'12.2%',tenure:'3.3 yrs',completion:'66%',safety:0} }
+  },
+  'corporate': {
+    '2023': { reasons:[38,20,14,10,15,16], deptAttrition:[20,17,15,11,8,7], monthly:[5,5,7,6,5,6,5,6,7,5,5,4], supervisor:[72,65,60,50,48,40], jobRatings:[67,54,52,48,46,38], newJobOffers:[46,32,36,28,14,8], workload:[28,38,22,12], kpis:{exits:83,attrition:'8.0%',tenure:'3.8 yrs',completion:'68%',safety:0} },
+    '2024': { reasons:[40,22,15,11,16,18], deptAttrition:[22,18,16,12,9,8], monthly:[5,6,8,7,6,7,6,7,8,6,6,5], supervisor:[73,66,61,51,49,41], jobRatings:[68,55,53,49,47,40], newJobOffers:[48,33,38,29,15,9], workload:[29,37,22,12], kpis:{exits:96,attrition:'9.2%',tenure:'3.5 yrs',completion:'71%',safety:0} }
+  },
+  'flight-ops': {
+    '2023': { reasons:[30,28,19,13,12,11], deptAttrition:[20,17,15,11,8,7], monthly:[4,5,6,5,5,5,5,6,7,5,4,4], supervisor:[67,57,51,43,38,30], jobRatings:[60,46,43,40,37,27], newJobOffers:[40,40,26,20,17,12], workload:[38,32,18,12], kpis:{exits:72,attrition:'7.0%',tenure:'3.5 yrs',completion:'62%',safety:0} },
+    '2024': { reasons:[32,30,21,14,13,12], deptAttrition:[22,18,16,12,9,8], monthly:[5,5,7,6,6,6,6,7,8,5,5,5], supervisor:[68,58,52,44,39,31], jobRatings:[61,47,44,41,38,28], newJobOffers:[41,42,27,21,18,13], workload:[40,31,17,12], kpis:{exits:84,attrition:'8.1%',tenure:'3.2 yrs',completion:'64%',safety:0} }
+  }
+};
+
+const tenureMultipliers = {
+  'all': [1.0,1.0,1.0,1.0,1.0,1.0],
+  '0-1': [0.7,0.9,1.0,1.3,1.5,0.8],
+  '1-3': [1.3,1.0,1.3,1.0,0.9,0.8],
+  '3-5': [1.0,1.3,1.0,0.9,0.8,1.3],
+  '5+':  [0.8,1.1,0.9,0.8,1.0,1.6]
+};
+const tenureLabel = {'all':null,'0-1':'0.6 yrs','1-3':'2.1 yrs','3-5':'4.0 yrs','5+':'7.2 yrs'};
+
+let activeYear = 'both';
+let activeTenure = 'all';
+
+function setPill(btn, group) {
+  document.querySelectorAll(`.pill[data-filter="${group}"]`).forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  if (group === 'year') activeYear = btn.dataset.value;
+  if (group === 'tenure') activeTenure = btn.dataset.value;
+  applyFilters();
+}
+
+function _avgArr(a, b) { return a.map((v,i) => Math.round((v+b[i])/2)); }
+
+function _getSlice(dept, year) {
+  const d = dashboardData[dept];
+  if (year === 'both') {
+    const a=d['2023'], b=d['2024'];
+    return {
+      reasons:       _avgArr(a.reasons,b.reasons),
+      deptAttrition: _avgArr(a.deptAttrition,b.deptAttrition),
+      monthly:       _avgArr(a.monthly,b.monthly),
+      supervisor:    _avgArr(a.supervisor,b.supervisor),
+      jobRatings:    _avgArr(a.jobRatings,b.jobRatings),
+      newJobOffers:  _avgArr(a.newJobOffers,b.newJobOffers),
+      workload:      _avgArr(a.workload,b.workload),
+      kpis:{ exits:a.kpis.exits+b.kpis.exits, attrition:((parseFloat(a.kpis.attrition)+parseFloat(b.kpis.attrition))/2).toFixed(1)+'%', tenure:((parseFloat(a.kpis.tenure)+parseFloat(b.kpis.tenure))/2).toFixed(1)+' yrs', completion:Math.round((parseInt(a.kpis.completion)+parseInt(b.kpis.completion))/2)+'%', safety:a.kpis.safety+b.kpis.safety }
+    };
+  }
+  return d[year];
+}
+
+function _applyTenure(reasons, tenure) {
+  const m = tenureMultipliers[tenure];
+  const raw = reasons.map((v,i) => Math.max(1, Math.round(v*m[i])));
+  const origSum = reasons.reduce((a,b)=>a+b,0);
+  const rawSum  = raw.reduce((a,b)=>a+b,0);
+  return raw.map(v => Math.round(v*origSum/rawSum));
+}
+
+function applyFilters() {
+  const dept  = document.getElementById('dept-filter').value;
+  const slice = _getSlice(dept, activeYear);
+  const reasons = _applyTenure(slice.reasons, activeTenure);
+  const tc='rgba(0,0,0,0.45)',gc='rgba(0,0,0,0.06)';
+  const hOpts=(ax)=>({indexAxis:ax||'x',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed[ax==='y'?'x':'y']+'%'}}},scales:{x:{ticks:{color:tc,font:{size:11}},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}});
+
+  ['c1','c2','c3','c4','c5','c6'].forEach(id=>{ const c=Chart.getChart(id); if(c) c.destroy(); });
+
+  const is23=activeYear==='2023', is24=activeYear==='2024', isBoth=activeYear==='both';
+
+  const c1ds = isBoth ? [{label:'Both',data:reasons,backgroundColor:'#378ADD',borderRadius:3}]
+    : is23 ? [{label:'2023',data:reasons,backgroundColor:'#378ADD',borderRadius:3}]
+           : [{label:'2024',data:reasons,backgroundColor:'#B5D4F4',borderWidth:1,borderColor:'#378ADD',borderRadius:3}];
+  new Chart(document.getElementById('c1'),{type:'bar',data:{labels:['Career advancement','Compensation','Lack of recognition','Work conditions','Company culture','Business direction'],datasets:c1ds},options:{...hOpts('y'),scales:{x:{ticks:{color:tc,font:{size:11},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  const c2a=dashboardData[dept]['2023'].deptAttrition, c2b=dashboardData[dept]['2024'].deptAttrition;
+  const c2ds = isBoth ? [{label:'2023',data:c2a,backgroundColor:'#1D9E75',borderRadius:3},{label:'2024',data:c2b,backgroundColor:'#9FE1CB',borderWidth:1,borderColor:'#1D9E75',borderRadius:3}]
+    : is23 ? [{label:'2023',data:c2a,backgroundColor:'#1D9E75',borderRadius:3}]
+           : [{label:'2024',data:c2b,backgroundColor:'#9FE1CB',borderWidth:1,borderColor:'#1D9E75',borderRadius:3}];
+  new Chart(document.getElementById('c2'),{type:'bar',data:{labels:['Ground ops','Cabin crew','Customer service','Engineering','Corporate','Flight ops'],datasets:c2ds},options:{...hOpts('y'),scales:{x:{ticks:{color:tc,font:{size:11},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const c3a=dashboardData[dept]['2023'].monthly, c3b=dashboardData[dept]['2024'].monthly;
+  const c3ds = isBoth ? [{label:'2023',data:c3a,borderColor:'#7F77DD',backgroundColor:'transparent',tension:0.4,pointRadius:3,borderDash:[]},{label:'2024',data:c3b,borderColor:'#CECBF6',backgroundColor:'transparent',tension:0.4,pointRadius:3,borderDash:[4,3]}]
+    : is23 ? [{label:'2023',data:c3a,borderColor:'#7F77DD',backgroundColor:'transparent',tension:0.4,pointRadius:3,borderDash:[]}]
+           : [{label:'2024',data:c3b,borderColor:'#CECBF6',backgroundColor:'transparent',tension:0.4,pointRadius:3,borderDash:[4,3]}];
+  new Chart(document.getElementById('c3'),{type:'line',data:{labels:mo,datasets:c3ds},options:{...hOpts('x'),scales:{x:{ticks:{color:tc,font:{size:10},autoSkip:false,maxRotation:0},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  new Chart(document.getElementById('c4'),{type:'bar',data:{labels:['Follows policy','Teamwork','Fair treatment','Resolves complaints','Listens/suggests','Recognition'],datasets:[{label:'Score',data:slice.supervisor,backgroundColor:['#1D9E75','#378ADD','#378ADD','#D97706','#D97706','#DC2626'],borderRadius:3}]},options:{...hOpts('y'),scales:{x:{min:0,max:100,ticks:{color:tc,font:{size:11},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  new Chart(document.getElementById('c5'),{type:'bar',data:{labels:['Dept cooperation','Job satisfaction','Comms w/ manager','Training received','Company comms','Growth potential'],datasets:[{label:'Good/Excellent %',data:slice.jobRatings,backgroundColor:'#7F77DD',borderRadius:3}]},options:{...hOpts('y'),scales:{x:{min:0,max:100,ticks:{color:tc,font:{size:11},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  new Chart(document.getElementById('c6'),{type:'bar',data:{labels:['Career progression','Higher salary','Flexible work','Better culture','More recognition','Location'],datasets:[{label:'% mentions',data:slice.newJobOffers,backgroundColor:'#D85A30',borderRadius:3}]},options:{...hOpts('y'),scales:{x:{ticks:{color:tc,font:{size:11},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+  const wl=slice.workload, wlColors=['#DC2626','#D97706','#16A34A','#9AA0B0'], wlLabels=['Too great','About right','Varied','Too light'];
+  document.getElementById('workload-bar').innerHTML = wl.map((w,i)=>`<div class="wl-seg" style="width:${w}%;background:${wlColors[i]};">${wlLabels[i]} ${w}%</div>`).join('');
+  document.getElementById('workload-note').textContent = `${wl[0]}% cited excessive workload among exiting employees`;
+
+  const k=slice.kpis;
+  document.getElementById('kpi-exits').textContent      = Number(k.exits).toLocaleString();
+  document.getElementById('kpi-attrition').textContent  = k.attrition;
+  document.getElementById('kpi-tenure').textContent     = tenureLabel[activeTenure] || k.tenure;
+  document.getElementById('kpi-completion').textContent = k.completion;
+  document.getElementById('kpi-safety').textContent     = k.safety;
+}
+
+// ── DASHBOARD OPEN/CLOSE ──────────────────
+function openDashboard() {
+  // Reset filters to default state each time the modal opens
+  activeYear = 'both'; activeTenure = 'all';
+  document.querySelectorAll('.pill[data-filter="year"]').forEach(p => p.classList.toggle('active', p.dataset.value==='both'));
+  document.querySelectorAll('.pill[data-filter="tenure"]').forEach(p => p.classList.toggle('active', p.dataset.value==='all'));
+  document.getElementById('dept-filter').value = 'all';
+  document.getElementById('dashboard-modal').style.display = 'flex';
+  applyFilters();
+}
+
+function closeDashboard() {
+  document.getElementById('dashboard-modal').style.display = 'none';
+  ['c1','c2','c3','c4','c5','c6'].forEach(id => { const c=Chart.getChart(id); if(c) c.destroy(); });
+}
+
+// ── INIT ─────────────────────────────────
+document.getElementById('input-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') proceedToSetup();
+});
+
+buildWaveform();
+buildFeedbackQuestions();
+
+document.getElementById('dashboard-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDashboard();
+});
+</script>
+</body>
+</html>

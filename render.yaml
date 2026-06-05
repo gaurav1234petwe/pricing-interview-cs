@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pricing-interview-cs
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: RETELL_API_KEY
+        sync: false
+      - key: RETELL_AGENT_ID
+        value: agent_c25aca26a1ace1dc48a0076d8b
+      - key: NODE_VERSION
+        value: 20
